@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoHero: Your Sustainable Adventure</title>
+    <!-- Include Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Import Inter font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* App background */
+        }
+        
+        /* Sanctuary Styles */
+        #santuario-container {
+            transition: background-color 0.5s ease-in-out;
+            /* Initial polluted state */
+            background-color: #8C6B61; /* Brownish/Gray */
+            background-image: linear-gradient(to top, #8C6B61 0%, #A99F9D 100%);
+            border: 4px solid #4a4a4a;
+        }
+
+        /* Clean states */
+        .santuario-agua-limpia {
+            background-color: #3B82F6 !important; /* Blue */
+            background-image: linear-gradient(to top, #3B82F6 0%, #60A5FA 100%) !important;
+        }
+
+        .santuario-tierra-limpia {
+            background-color: #16A34A !important; /* Green */
+            background-image: linear-gradient(to top, #16A34A 0%, #22C55E 100%) !important;
+        }
+        
+        /* Hide sanctuary items by default */
+        .santuario-item {
+            display: none;
+            position: absolute;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Loader Style */
+        #loader {
+            border: 8px solid #f3f3f3; /* Light gray */
+            border-top: 8px solid #22C55E; /* Eco Green */
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Tab bar styles */
+        .tab-button {
+            transition: all 0.2s ease-in-out;
+        }
+        .tab-button.active {
+            color: #22C55E; /* Eco Green */
+            transform: translateY(-2px);
+            border-top: 3px solid #22C55E;
+        }
+        
+        /* Popup message (Toast/Snackbar) */
+        #message-box {
+            visibility: hidden;
+            opacity: 0;
+            transition: visibility 0s, opacity 0.5s ease-in-out;
+        }
+        #message-box.show {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- Main application container -->
+    <div id="app-container" class="max-w-md mx-auto h-screen bg-white shadow-lg overflow-hidden flex flex-col hidden">
+        
+        <!-- Top status bar (Stats) -->
+        <header class="bg-white p-3 shadow-md z-10">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg font-bold text-green-600">EcoHero</span>
+                    <span id="user-level" class="text-sm font-semibold text-gray-700"></span>
+                </div>
+                <div class="flex gap-4">
+                    <div class="flex items-center gap-1 bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-semibold">
+                        <!-- Leaf Icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5">
+                          <path fill-rule="evenodd" d="M15.28 4.72a.75.75 0 0 1 0 1.06l-7.5 7.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06L7.5 11.69l6.72-6.72a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+                          <path d="M8.839 3.014a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L4.06 8.75l4.78-4.78a.75.75 0 0 0 0-1.06Z" />
+                        </svg>
+                        <span id="leaf-points-val">--</span>
+                    </div>
+                    <div class="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">
+                        <!-- Experience Icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5">
+                          <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.89-6.71.848-1.854a.75.75 0 0 0-1.32-.606l-1.855.848a.755.755 0 0 0-.606 1.32l.848 1.854a.75.75 0 0 0 1.32.606l1.854-.848a.755.755 0 0 0 .606-1.32ZM8.23 8.23l1.854-.848a.755.755 0 0 0 .606-1.32l-1.854-.848a.75.75 0 0 0-1.32.606l.848 1.855a.755.755 0 0 0 1.32.606Z" clip-rule="evenodd" />
+                        </svg>
+                        <span id="exp-val">--</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Auth Info (for debugging and sharing) -->
+            <div class="text-xs text-gray-500 mt-2 truncate">
+                Your Hero ID: <span id="user-id-display" class="font-semibold">Loading...</span>
+            </div>
+        </header>
+
+        <!-- Main content (changes with tabs) -->
+        <main class="flex-1 overflow-y-auto p-4">
+
+            <!-- View: Sanctuary (Default) -->
+            <div id="view-santuario" class="view-content">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">My Sanctuary</h2>
+                <div id="santuario-container" class="relative w-full h-80 md:h-96 rounded-lg shadow-inner overflow-hidden">
+                    <!-- Items will be added here dynamically -->
+                    <!-- Tree 1 -->
+                    <div id="santuario-item-arbol1" class="santuario-item" style="bottom: 20px; left: 30px; width: 60px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="text-green-800 drop-shadow-lg">
+                          <path d="M12.98 2.046a1.108 1.108 0 0 0-1.96 0l-4.323 8.233a1.108 1.108 0 0 0 .98 1.637h8.646a1.108 1.108 0 0 0 .98-1.637L12.98 2.046Z" />
+                          <path fill-rule="evenodd" d="M11.515 13.623a1.108 1.108 0 0 0-1.03 0l-4.323 8.233A1.108 1.108 0 0 0 7.142 23h9.714a1.108 1.108 0 0 0 .98-1.637l-4.323-8.233a1.108 1.108 0 0 0-1.03 0ZM12 15a.75.75 0 0 1 .75.75v3a.75.75 0 0 1-1.5 0v-3A.75.75 0 0 1 12 15Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <!-- Tree 2 -->
+                    <div id="santuario-item-arbol2" class="santuario-item" style="bottom: 10px; right: 40px; width: 80px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="text-green-700 drop-shadow-lg">
+                          <path d="M12.98 2.046a1.108 1.108 0 0 0-1.96 0l-4.323 8.233a1.108 1.108 0 0 0 .98 1.637h8.646a1.108 1.108 0 0 0 .98-1.637L12.98 2.046Z" />
+                          <path fill-rule="evenodd" d="M11.515 13.623a1.108 1.108 0 0 0-1.03 0l-4.323 8.233A1.108 1.108 0 0 0 7.142 23h9.714a1.108 1.108 0 0 0 .98-1.637l-4.323-8.233a1.108 1.108 0 0 0-1.03 0ZM12 15a.75.75 0 0 1 .75.75v3a.75.75 0 0 1-1.5 0v-3A.75.75 0 0 1 12 15Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <!-- Flowers -->
+                    <div id="santuario-item-flores" class="santuario-item" style="bottom: 5px; left: 100px; width: 40px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="text-pink-500 drop-shadow-lg">
+                          <path fill-rule="evenodd" d="M9.42 2.016a.75.75 0 0 0-1.018-.5A7.412 7.412 0 0 0 6.99 3.099a.75.75 0 0 0 .918.577 5.912 5.912 0 0 1 2.006-.214.75.75 0 0 0 .506-1.446ZM12.75 3.1a.75.75 0 0 0-.19-.496 5.912 5.912 0 0 0-2.006-.214.75.75 0 0 0-.506 1.446 7.412 7.412 0 0 1 1.412-.437.75.75 0 0 0 .864-.863.75.75 0 0 0-.67-.785ZM10 5.25a.75.75 0 0 0-1.13-.637A7.403 7.403 0 0 0 6.25 6.5a.75.75 0 0 0 1.13.637 5.903 5.903 0 0 1 2.62-.387.75.75 0 0 0 0-1.5Zm-3.882 1.888a.75.75 0 0 0-.637 1.13A7.403 7.403 0 0 0 6.5 13.75a.75.75 0 0 0 .637-1.13A5.903 5.903 0 0 1 6.75 10a.75.75 0 0 0-1.5 0c0 .098.01.195.03.292a.75.75 0 0 0-1.152.544Z" clip-rule="evenodd" />
+                          <path d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM11.378 13.122a.75.75 0 0 0 1.13.637 7.403 7.403 0 0 0 2.62-1.888.75.75 0 0 0-.637-1.13 5.903 5.903 0 0 1-2.903 1.002.75.75 0 0 0-.21 1.378Z" />
+                        </svg>
+                    </div>
+                    <!-- Windmill -->
+                    <div id="santuario-item-molino" class="santuario-item" style="bottom: 50px; right: 100px; width: 50px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="text-white drop-shadow-lg">
+                          <path d="M11.25 10.165a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+                          <path fill-rule="evenodd" d="M10 2a.75.75 0 0 0-.75.75v2.262c-.365.04-.72.128-1.066.26C6.012 6.07 5 7.91 5 10c0 2.09 1.012 3.93 2.184 4.728.346.132.701.22 1.066.26V17.25a.75.75 0 0 0 1.5 0v-2.262c.365-.04.72-.128 1.066-.26C13.988 13.93 15 12.09 15 10c0-2.09-1.012-3.93-2.184-4.728A5.13 5.13 0 0 0 11.75 5.012V2.75A.75.75 0 0 0 10 2ZM8.25 10a1.75 1.75 0 1 1 3.5 0 1.75 1.75 0 0 1-3.5 0Z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Missions -->
+            <div id="view-misiones" class="view-content hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Hero's Journal</h2>
+                <div id="misiones-container" class="space-y-3">
+                    <!-- Missions will load here -->
+                </div>
+            </div>
+
+            <!-- View: Shop -->
+            <div id="view-tienda" class="view-content hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Sanctuary Shop</h2>
+                <div id="tienda-container" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <!-- Shop items will load here -->
+                </div>
+            </div>
+
+            <!-- View: Impact -->
+            <div id="view-impacto" class="view-content hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">My Real Impact</h2>
+                <div class="space-y-4">
+                    <div class="bg-blue-100 p-4 rounded-lg shadow">
+                        <h3 class="font-semibold text-blue-800">Liters of Water Saved</h3>
+                        <p id="impacto-agua" class="text-3xl font-bold text-blue-600">-- L</p>
+                    </div>
+                    <div class="bg-green-100 p-4 rounded-lg shadow">
+                        <h3 class="font-semibold text-green-800">CO2 Avoided</h3>
+                        <p id="impacto-co2" class="text-3xl font-bold text-green-600">-- kg</p>
+                    </div>
+                    <div class="bg-gray-100 p-4 rounded-lg shadow">
+                        <h3 class="font-semibold text-gray-800">Single-use Plastic Avoided</h3>
+                        <p id="impacto-plastico" class="text-3xl font-bold text-gray-600">-- units</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Tab Bar (Navigation) -->
+        <nav class="grid grid-cols-4 gap-1 p-2 bg-white shadow-inner border-t border-gray-200">
+            <button data-view="santuario" class="tab-button active p-2 rounded-lg flex flex-col items-center">
+                <!-- Sanctuary Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-6 h-6">
+                  <path fill-rule="evenodd" d="M9.293 2.293a1 1 0 0 1 1.414 0l7 7A1 1 0 0 1 17 11h-1v6a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-2a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6H3a1 1 0 0 1-.707-1.707l7-7Z" clip-rule="evenodd" />
+                </svg>
+                <span class="text-xs font-medium">Sanctuary</span>
+            </button>
+            <button data-view="misiones" class="tab-button p-2 rounded-lg flex flex-col items-center">
+                <!-- Missions Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-6 h-6">
+                  <path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd" />
+                </svg>
+                <span class="text-xs font-medium">Missions</span>
+            </button>
+            <button data-view="tienda" class="tab-button p-2 rounded-lg flex flex-col items-center">
+                <!-- Shop Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-6 h-6">
+                  <path d="M2.25 3A.75.75 0 0 0 1.5 3.75v1.5a.75.75 0 0 0 1.5 0V3.75A.75.75 0 0 0 2.25 3ZM3 15.75A.75.75 0 0 1 2.25 15v-1.5a.75.75 0 0 1 1.5 0V15A.75.75 0 0 1 3 15.75ZM15.75 17A.75.75 0 0 0 15 17.75h1.5a.75.75 0 0 0 0-1.5H15A.75.75 0 0 0 15.75 17ZM17.75 3A.75.75 0 0 0 17 2.25h-1.5a.75.75 0 0 0 0 1.5H17A.75.75 0 0 0 17.75 3Z" />
+                  <path fill-rule="evenodd" d="M6 4.5a.75.75 0 0 1 .75-.75h6.5a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-.75.75h-6.5a.75.75 0 0 1-.75-.75V4.5ZM7.5 6a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1-.75-.75V6Z" clip-rule="evenodd" />
+                  <path fill-rule="evenodd" d="M4.5 14.25a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1-.75-.75v-1.5ZM6 15a.75.75 0 0 1 .75-.75h.01a.75.75 0 0 1 .75.75v.01a.75.75 0 0 1-.75.75h-.01a.75.75 0 0 1-.75-.75V15Z" clip-rule="evenodd" />
+                  <path d="M13.5 14.25a.75.75 0 0 0-.75.75v1.5a.75.75 0 0 0 1.5 0v-1.5a.75.75 0 0 0-.75-.75Z" />
+                </svg>
+                <span class="text-xs font-medium">Shop</span>
+            </button>
+            <button data-view="impacto" class="tab-button p-2 rounded-lg flex flex-col items-center">
+                <!-- Impact Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-6 h-6">
+                  <path d="M10 3.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 .75-.75Z" />
+                  <path fill-rule="evenodd" d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM8.5 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Z" clip-rule="evenodd" />
+                  <path d="M10 12.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 .75-.75Z" />
+                  <path fill-rule="evenodd" d="M13.5 10a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" />
+                  <path fill-rule="evenodd" d="M3.5 10a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd" />
+                </svg>
+                <span class="text-xs font-medium">Impact</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 bg-white flex flex-col justify-center items-center">
+        <div id="loader"></div>
+        <p classS="mt-4 text-lg font-semibold text-gray-700">Connecting to the Sanctuary...</p>
+    </div>
+
+    <!-- Popup Message -->
+    <div id="message-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded-lg shadow-lg">
+        <span id="message-text"></span>
+    </div>
+
+    <!-- Firebase and App Logic Script -->
+    <script type="module">
+        // --- REMOVED FIREBASE IMPORTS ---
+        // No Firebase needed for this demo mode.
+
+        // --- GLOBAL VARIABLES ---
+        let userId = null;
+        let userData = {}; // Local cache of user data
+
+        // --- STATIC APP DATA ---
+        
+        // Missions Database
+        const ALL_MISSIONS = {
+            'diaria_agua': { id: 'diaria_agua', tipo: 'DAILY', titulo: '5-Minute Shower', desc: 'Save water by limiting your shower.', exp: 10, points: 20, impacto: { agua: 20 } },
+            'diaria_luces': { id: 'diaria_luces', tipo: 'DAILY', titulo: 'Turn off lights', desc: 'Turn off lights when leaving a room.', exp: 5, points: 10, impacto: { co2: 0.5 } },
+            'diaria_botella': { id: 'diaria_botella', tipo: 'DAILY', titulo: 'Reusable Bottle', desc: 'Use a reusable water bottle.', exp: 15, points: 25, impacto: { plastico: 1 } },
+            'semanal_recicla': { id: 'semanal_recicla', tipo: 'WEEKLY', titulo: 'Recycling Week', desc: 'Separate your waste correctly all week.', exp: 50, points: 100, impacto: { co2: 5, plastico: 10 } },
+            'semanal_transporte': { id: 'semanal_transporte', tipo: 'WEEKLY', titulo: 'Transport Hero', desc: 'Use public transport or a bike instead of a car.', exp: 75, points: 150, impacto: { co2: 10 } },
+            'epica_plantar': { id: 'epica_plantar', tipo: 'EPIC', titulo: 'Plant a Tree', desc: 'Plant a tree in your community.', exp: 200, points: 500, impacto: { co2: 50 } },
+            'epica_limpieza': { id: 'epica_limpieza', tipo: 'EPIC', titulo: 'Organize a Cleanup', desc: 'Lead a cleanup in a park or beach.', exp: 300, points: 800, impacto: { plastico: 100 } },
+        };
+
+        // Sanctuary Shop Items
+        const SHOP_ITEMS = {
+            'item_rio': { id: 'item_rio', nombre: 'Clean the River', cost: 100, desc: 'Purify your sanctuary\'s water.' },
+            'item_tierra': { id: 'item_tierra', nombre: 'Plant Grass', cost: 150, desc: 'Bring green back to your land.' },
+            'item_arbol1': { id: 'item_arbol1', nombre: 'Plant a Pine Tree', cost: 200, desc: 'A home for wildlife.' },
+            'item_arbol2': { id: 'item_arbol2', nombre: 'Plant an Oak Tree', cost: 250, desc: 'A big, strong tree.' },
+            'item_flores': { id: 'item_flores', nombre: 'Field of Flowers', cost: 120, desc: 'Attract pollinators.' },
+            'item_molino': { id: 'item_molino', nombre: 'Windmill', cost: 400, desc: 'Clean energy for your island.' },
+        };
+        
+        // --- FIREBASE INITIALIZATION (DEMO MODE) ---
+        
+        function setupDemoMode() {
+            try {
+                console.log("Initializing Demo Mode.");
+                
+                // Create a dummy user ID
+                userId = `demo_${Date.now().toString().slice(-6)}`;
+                document.getElementById('user-id-display').textContent = userId + " (Demo Mode)";
+                
+                // Create the initial user profile in local memory
+                createNewUserProfile();
+                
+                // Update the UI with the new data
+                updateUI(userData);
+
+                // Hide loader and show app
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+
+            } catch (error) {
+                console.error("Error initializing Demo Mode:", error);
+                document.getElementById('loading-screen').innerHTML = `<p class="text-red-500">Error starting demo. Check console.</p>`;
+            }
+        }
+        
+        // --- DATA LOGIC (LOCAL) ---
+
+        function createNewUserProfile() {
+            userData = {
+                username: `Hero_${Date.now().toString().slice(-4)}`,
+                exp: 0,
+                leafPoints: 50, // Initial points
+                sanctuaryItems: [], // Purchased items
+                completedMissions: [], // IDs of completed missions
+                createdAt: new Date().toISOString()
+            };
+            console.log("Demo user profile created:", userData);
+        }
+
+        // --- APP LOGIC (ACTIONS) ---
+
+        function completeMission(missionId) {
+            if (!ALL_MISSIONS[missionId]) return;
+            
+            const mission = ALL_MISSIONS[missionId];
+            
+            // Prevent re-completing non-DAILY missions
+            if (userData.completedMissions.includes(missionId) && mission.tipo !== 'DAILY') {
+                showMessage("You already completed this mission.");
+                return;
+            }
+            
+            userData.exp = (userData.exp || 0) + mission.exp;
+            userData.leafPoints = (userData.leafPoints || 0) + mission.points;
+            userData.completedMissions = [...new Set([...(userData.completedMissions || []), missionId])];
+
+            showMessage(`Mission complete! +${mission.exp} EXP, +${mission.points} Leaf Points`);
+            // Update UI after changing data
+            updateUI(userData);
+        }
+
+        function buyShopItem(itemId) {
+            if (!SHOP_ITEMS[itemId]) return;
+            
+            const item = SHOP_ITEMS[itemId];
+
+            if (userData.sanctuaryItems.includes(itemId)) {
+                showMessage("You already own this upgrade.");
+                return;
+            }
+            
+            if (userData.leafPoints < item.cost) {
+                showMessage("Not enough Leaf Points.");
+                return;
+            }
+
+            userData.leafPoints = userData.leafPoints - item.cost;
+            userData.sanctuaryItems = [...(userData.sanctuaryItems || []), itemId];
+            
+            showMessage(`You bought "${item.nombre}"!`);
+            // Update UI after changing data
+            updateUI(userData);
+        }
+
+        // --- RENDERING LOGIC (UI) ---
+
+        function updateUI(data) {
+            // 1. Update status bar
+            document.getElementById('leaf-points-val').textContent = data.leafPoints || 0;
+            document.getElementById('exp-val').textContent = data.exp || 0;
+            document.getElementById('user-level').textContent = `Level ${Math.floor((data.exp || 0) / 100) + 1}`;
+
+            // 2. Render Sanctuary
+            renderSantuario(data.sanctuaryItems || []);
+            
+            // 3. Render Missions
+            renderMisiones(data.completedMissions || []);
+            
+            // 4. Render Shop
+            renderTienda(data.sanctuaryItems || [], data.leafPoints || 0);
+            
+            // 5. Render Impact
+            renderImpacto(data.completedMissions || []);
+        }
+
+        function renderSantuario(items) {
+            const container = document.getElementById('santuario-container');
+            
+            // Reset visual states
+            container.classList.remove('santuario-agua-limpia', 'santuario-tierra-limpia');
+            Object.keys(SHOP_ITEMS).forEach(key => {
+                const el = document.getElementById(`santuario-item-${key.split('_')[1]}`);
+                if (el) el.style.display = 'none';
+            });
+
+            // Apply visual states
+            if (items.includes('item_rio')) {
+                container.classList.add('santuario-agua-limpia');
+            }
+            if (items.includes('item_tierra')) {
+                container.classList.add('santuario-tierra-limpia');
+            }
+            
+            items.forEach(itemId => {
+                const itemKey = itemId.split('_')[1]; // e.g., 'arbol1'
+                const el = document.getElementById(`santuario-item-${itemKey}`);
+                if (el) {
+                    el.style.display = 'block';
+                }
+            });
+        }
+        
+        function renderMisiones(completed) {
+            const container = document.getElementById('misiones-container');
+            container.innerHTML = ''; // Clear
+            
+            Object.values(ALL_MISSIONS).forEach(mission => {
+                const isCompleted = completed.includes(mission.id);
+                // Simple reset logic: daily missions are always shown, others are hidden if done
+                const isDisabled = isCompleted && mission.tipo !== 'DAILY';
+                
+                const card = document.createElement('div');
+                card.className = `bg-white p-4 rounded-lg shadow-md border-l-4 ${isDisabled ? 'border-gray-300 opacity-60' : 'border-green-500'}`;
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-xs font-semibold ${
+                                mission.tipo === 'DAILY' ? 'text-blue-500' :
+                                mission.tipo === 'WEEKLY' ? 'text-purple-500' : 'text-red-500'
+                            }">${mission.tipo}</span>
+                            <h3 class="text-lg font-semibold text-gray-800">${mission.titulo}</h3>
+                            <p class="text-sm text-gray-600">${mission.desc}</p>
+                            <p class="text-sm font-medium text-green-700 mt-1">+${mission.exp} EXP, +${mission.points} Leaf Points</p>
+                        </div>
+                        <button data-mission-id="${mission.id}" class="complete-mission-btn ${isDisabled ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-500 hover:bg-green-600'} text-white font-bold py-2 px-4 rounded-full text-sm" ${isDisabled ? 'disabled' : ''}>
+                            ${isDisabled ? 'Done' : 'Complete'}
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        function renderTienda(ownedItems, userPoints) {
+            const container = document.getElementById('tienda-container');
+            container.innerHTML = ''; // Clear
+            
+            Object.values(SHOP_ITEMS).forEach(item => {
+                const isOwned = ownedItems.includes(item.id);
+                const canAfford = userPoints >= item.cost;
+                const isDisabled = isOwned || !canAfford;
+                
+                const card = document.createElement('div');
+                card.className = `bg-white p-4 rounded-lg shadow-md flex flex-col items-center justify-between ${isOwned ? 'opacity-60' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="text-4xl mb-2">${getEmojiForItem(item.id)}</div>
+                    <h3 class="text-md font-semibold text-gray-800 text-center">${item.nombre}</h3>
+                    <p class="text-xs text-gray-500 text-center h-10">${item.desc}</p>
+                    <button data-item-id="${item.id}" class="buy-item-btn mt-3 w-full ${isDisabled ? 'bg-gray-400 cursor-not-allowed' : 'bg-yellow-500 hover:bg-yellow-600'} text-white font-bold py-2 px-4 rounded-full text-sm" ${isDisabled ? 'disabled' : ''}>
+                        ${isOwned ? 'Owned' : `${item.cost} Points`}
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        function getEmojiForItem(itemId) {
+            switch(itemId) {
+                case 'item_rio': return '💧';
+                case 'item_tierra': return '🌱';
+                case 'item_arbol1': return '🌲';
+                case 'item_arbol2': return '🌳';
+                case 'item_flores': return '🌸';
+                case 'item_molino': return '💨';
+                default: return '❓';
+            }
+        }
+
+        function renderImpacto(completed) {
+            let totalAgua = 0;
+            let totalCo2 = 0;
+            let totalPlastico = 0;
+
+            completed.forEach(missionId => {
+                const mission = ALL_MISSIONS[missionId];
+                if (mission && mission.impacto) {
+                    totalAgua += mission.impacto.agua || 0;
+                    totalCo2 += mission.impacto.co2 || 0;
+                    totalPlastico += mission.impacto.plastico || 0;
+                }
+            });
+
+            document.getElementById('impacto-agua').textContent = `${totalAgua.toFixed(1)} L`;
+            document.getElementById('impacto-co2').textContent = `${totalCo2.toFixed(1)} kg`;
+            document.getElementById('impacto-plastico').textContent = `${totalPlastico} units`;
+        }
+
+        // --- NAVIGATION AND EVENT HANDLING ---
+
+        function setupEventListeners() {
+            const tabs = document.querySelectorAll('.tab-button');
+            const views = document.querySelectorAll('.view-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const viewToShow = tab.dataset.view;
+                    
+                    // Hide all views
+                    views.forEach(view => view.classList.add('hidden'));
+                    // Deactivate all tabs
+                    tabs.forEach(t => t.classList.remove('active'));
+                    
+                    // Show selected view
+                    document.getElementById(`view-${viewToShow}`).classList.remove('hidden');
+                    // Activate selected tab
+                    tab.classList.add('active');
+                });
+            });
+
+            // Event delegation for dynamic buttons
+            document.addEventListener('click', (e) => {
+                // Complete mission buttons
+                if (e.targeT.matches('.complete-mission-btn')) {
+                    const missionId = e.target.dataset.missionId;
+                    completeMission(missionId);
+                }
+                
+                // Buy item buttons
+                if (e.target.matches('.buy-item-btn')) {
+                    const itemId = e.target.dataset.itemId;
+                    buyShopItem(itemId);
+                }
+            });
+        }
+        
+        // Function to show messages
+        let messageTimer;
+        function showMessage(text) {
+            const box = document.getElementById('message-box');
+            const textEl = document.getElementById('message-text');
+            
+            textEl.textContent = text;
+            box.classList.add('show');
+            
+            clearTimeout(messageTimer);
+            messageTimer = setTimeout(() => {
+                box.classList.remove('show');
+            }, 3000);
+        }
+
+        // --- START ---
+        
+        window.onload = () => {
+            setupDemoMode(); // Changed from setupFirebase()
+            setupEventListeners();
+        };
+
+    </script>
+</body>
+</html>
+
